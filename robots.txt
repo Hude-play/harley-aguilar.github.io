@@ -1,4 +1,4 @@
 User-agent: *
-Allow: /
+Allow: /harley-aguilar.github.io/
 
-Sitemap: https://harley-aguilar.github.io/sitemap.xml
+Sitemap: https://hude-play.github.io/harley-aguilar.github.io/sitemap.xml
