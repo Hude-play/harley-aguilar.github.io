@@ -1587,7 +1587,7 @@ $("#object-delete").addEventListener("click", () => {
   const { kind, id } = objectMenuTarget;
   closeObjectOptions();
   if (kind === "map") removeMapImage();
-  else action({ action: "remove", layer: "tokens", id });
+  else if(confirm("Excluir este token da mesa?")) action({ action: "remove", layer: "tokens", id });
 });
 tokenSizeForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -1810,6 +1810,7 @@ async function deleteSelection() {
   if (mapDraft) { await removeMapImage(); return; }
   if (!selectedPieces.size) return;
   const count = selectedPieces.size;
+  if(!confirm(count===1?"Excluir o elemento selecionado?":"Excluir os "+count+" elementos selecionados?"))return;
   if (await action({ action: "removeSelection", groups: selectionGroups() })) {
     status(count === 1 ? "Elemento excluído." : count + " elementos excluídos.");
   }
@@ -2636,6 +2637,7 @@ mapViewport.addEventListener("drop", event => {
 async function removeMapImage() {
   if (!isMaster() || !room?.map || mapUploading || writing) return;
   if (isMapLocked()) { status("Destrave a imagem antes de excluir."); return; }
+  if(!confirm("Excluir a imagem deste andar?"))return;
   const { id, floor } = room;
   mapUploading = true;
   try {

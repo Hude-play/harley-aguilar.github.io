@@ -7,8 +7,8 @@
   <link rel="icon" href="/harley-aguilar.github.io/utopia/assets/simbolo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/harley-aguilar.github.io/utopia/assets/utopia-192.png"><link rel="manifest" href="/harley-aguilar.github.io/utopia/site.webmanifest"><script type="module" src="/harley-aguilar.github.io/utopia/offline.mjs"></script>
   <link rel="stylesheet" href="/harley-aguilar.github.io/utopia/fonts.css"><link rel="stylesheet" href="/harley-aguilar.github.io/utopia/brand.css">
   <link rel="stylesheet" href="/harley-aguilar.github.io/utopia/atlas.css"><link rel="stylesheet" href="/harley-aguilar.github.io/utopia/livro.css">
-  <script type="module" src="/harley-aguilar.github.io/utopia/livro.mjs"></script>
-</head>
+  <script type="module" src="/harley-aguilar.github.io/utopia/livro.mjs?v=arraste2"></script>
+<link rel="stylesheet" href="/harley-aguilar.github.io/utopia/menus.css?v=2"></head>
 <body>
   <header class="site-header"><div class="site-header-inner">
     <nav class="u-nav site-nav" aria-label="Navegação principal"><a class="u-mark" href="/harley-aguilar.github.io/utopia/" aria-label="Utopia, início"><img src="/harley-aguilar.github.io/utopia/assets/simbolo.svg" width="42" height="42" alt=""></a><a href="/harley-aguilar.github.io/utopia/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M13 3v5h5 M9 12h6 M9 16h4"/></svg>Fichas</a><a href="/harley-aguilar.github.io/utopia/mesa.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16"/></svg>Mesa 2D</a><a href="/harley-aguilar.github.io/utopia/livro.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C8.8 3.8 5 4 2 5v14c3-1 6.8-1.2 10 1 3.2-2.2 7-2 10-1V5c-3-1-6.8-1.2-10 1Zm0 0v14"/></svg>Livro</a></nav>
@@ -32,10 +32,10 @@
     <div id="note" role="status" hidden></div>
     <div id="desk" hidden>
       <aside>
-        <div class="row"><h2>Sumário</h2></div><div class="row actions" data-edit><button id="chapter" class="small">+ Capítulo</button><button id="add" class="small" data-edit>+ Seção</button></div>
+        <div class="row"><h2>Sumário</h2><button id="fold-all" class="subtle">Recolher</button></div><div class="row actions" data-edit><button id="chapter" class="small">+ Capítulo</button><button id="add" class="small" data-edit>+ Seção</button></div>
         <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" id="search" aria-label="Buscar no livro" placeholder="Buscar no livro"></label>
         <nav id="sections" aria-label="Seções do livro"></nav>
-        <div id="total"></div>
+        <div id="total"></div><div id="move-result" role="status" hidden></div>
       </aside>
       <section class="page" aria-label="Seção selecionada">
         <div class="running row"><span class="eyebrow" id="section-no"></span><button class="small" id="organize" data-edit>Organizar seção</button></div>

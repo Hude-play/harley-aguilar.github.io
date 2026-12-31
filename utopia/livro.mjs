@@ -1,3 +1,4 @@
+import {enableDrag,reorder} from "./order.mjs";
 import {remote} from "/harley-aguilar.github.io/utopia/gateway.mjs";
 import {readRecord,writeRecord,downloadJSON} from "./store.mjs";
 const $=q=>document.querySelector(q);
@@ -108,6 +109,7 @@ async function sync(action="save"){
 }
 function changed(){
   if(published)return;
+  $("#move-result").hidden=true;
   change++;info("Salvando rascunho…");if(!locked)say();
   clearTimeout(localTimer);localTimer=setTimeout(saveLocal,180);
   clearTimeout(remoteTimer);
@@ -122,20 +124,23 @@ function sortSections(b){
 const chapterFor=s=>book.chapters.find(c=>c.id===s.chapter);
 const collapsed=new Set();
 function renderList(){
+  cancelDrag();
   const term=fold($("#search").value.trim()),list=$("#sections");
+  const collapseButton=$("#fold-all");collapseButton.hidden=!!term;collapseButton.textContent=book.chapters.some(c=>!collapsed.has(c.id))?"Recolher":"Expandir";
   const previous=list.scrollTop;list.replaceChildren();
   for(const [i,c] of book.chapters.entries()){
     const rows=book.sections.filter(s=>s.chapter===c.id);
     const matches=rows.filter(s=>!term||fold(c.title+" "+s.title+" "+plain(s.html)).includes(term));
     if(term&&!matches.length&&!fold(c.title).includes(term))continue;
-    const group=make("section"),head=make("div");head.className="chapter";
+    const group=make("section"),head=make("div");head.className="chapter";group.dataset.group=c.id;
     const open=!!term||!collapsed.has(c.id);
     const toggle=button("",()=>{if(term){$("#search").value="";collapsed.delete(c.id)}else if(open)collapsed.add(c.id);else collapsed.delete(c.id);renderList()});
     toggle.setAttribute("aria-expanded",String(open));
     toggle.append(make("small","CAP. "+String(i+1).padStart(2,"0")),make("span",c.title));
-    head.append(toggle);
+    toggle.className="chapter-name";head.append(toggle);
     if(!reading){
-      const edit=button("•••",()=>editChapter(c));
+      if(!term)head.append(grip("capítulo",c.title,()=>editChapter(c)));
+      const edit=button("•••",()=>editChapter(c),"chapter-more");
       edit.setAttribute("aria-label","Organizar capítulo "+c.title);head.append(edit);
     }
     group.append(head);
@@ -145,7 +150,9 @@ function renderList(){
         el.append(make("b",String(rows.indexOf(s)+1).padStart(2,"0")),make("span",s.title||"Sem título"));
         if(s.id===active)el.setAttribute("aria-current","page");
         if(term){const t=plain(s.html),p=fold(t).indexOf(term);if(p>=0)el.append(make("small",t.slice(Math.max(0,p-16),p+42)))}
-        group.append(el);
+        const row=cluster("section-row",el);row.dataset.item=s.id;
+        if(!reading&&!term)row.append(grip("seção",s.title,()=>organizeSection(s)));
+        group.append(row);
       }
       if(!rows.length)group.append(reading?make("small","Sem seções"):button("+ Adicionar seção",()=>addSection(c.id),"entry empty"));
     }
@@ -161,50 +168,130 @@ function addSection(chapter){
   const s={...section(),chapter};book.sections.push(s);sortSections(book);
   $("#search").value="";modal.close();select(s.id);title.focus();changed();
 }
+const icons={
+ plus:"M12 5v14M5 12h14", edit:"M4 16 16 4l4 4L8 20H4ZM13 7l4 4",
+ trash:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
+ up:"M5 14l7-7 7 7",down:"M5 10l7 7 7-7",
+ copy:"M9 9h11v12H9zM15 6V3H4v12h2",move:"M3 5h7l2 3h9v12H3ZM8 14h8m-3-3 3 3-3 3",
+ print:"M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 12h1",
+ download:"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+ upload:"M12 15V3M7 8l5-5 5 5M4 16v4h16v-4",
+ sync:"M20 10a8 8 0 0 0-14-3L4 9m0-5v5h5M4 14a8 8 0 0 0 14 3l2-2m0 5v-5h-5"
+};
+function icon(name){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+  const path=document.createElementNS(svg.namespaceURI,"path");
+  path.setAttribute("d",icons[name]);svg.append(path);return svg;
+}
+function command(label,name,fn,disabled=false){
+  const b=button(label,fn,"command");b.prepend(icon(name));b.disabled=disabled;return b;
+}
+function cluster(css,...items){const group=make("div");group.className=css;group.append(...items);return group}
+function danger(b){b.prepend(icon("trash"));return cluster("destructive",b)}
+function editName(label,value,action,commit){
+  const input=make("input"),field=make("label",label);
+  input.maxLength=120;input.value=value;input.placeholder=label;field.append(input);
+  const save=button(action,()=>{
+    const name=input.value.trim();
+    if(!name){input.focus();return}
+    modal.close();commit(name);
+  },"primary");
+  input.oninput=()=>save.disabled=!input.value.trim();input.oninput();
+  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click()};
+  dialog(label,field,cluster("dialog-buttons",button("Cancelar",()=>modal.close()),save));input.focus();input.select();
+}
+function grip(type,label,fn){
+  const b=button("",fn,"grip");
+  b.title="Arrastar "+type+" ou abrir opções";
+  b.setAttribute("aria-label","Arrastar "+type+" "+(label||"sem título")+" ou abrir opções");
+  b.append(make("i"));return b;
+}
+function reorderUI(kind,id,target,after,chapter){
+  if(reading||$("#search").value.trim())return;
+  const before={chapters:book.chapters.map(c=>c.id),sections:book.sections.map(s=>[s.id,s.chapter])};
+  if(!reorder(book,kind,id,target,after,chapter))return;
+  const moved=(kind==="chapter"?book.chapters:book.sections).find(x=>x.id===id);
+  if(moved.chapter)collapsed.delete(moved.chapter);
+  changed();renderList();updateNumber();
+  const row=kind==="chapter"?"[data-group]":"[data-item]";
+  const node=[...$("#sections").querySelectorAll(row)].find(el=>(el.dataset.item||el.dataset.group)===id);
+  if(node){
+    const list=$("#sections"),bounds=list.getBoundingClientRect(),item=(kind==="chapter"?node.firstChild:node).getBoundingClientRect();
+    if(item.top<bounds.top)list.scrollTop+=item.top-bounds.top-6;
+    else if(item.bottom>bounds.bottom)list.scrollTop+=item.bottom-bounds.bottom+6;
+    node.classList.add("dropped");
+  }
+  const version=change;
+  const toast=$("#move-result");toast.hidden=false;
+  toast.replaceChildren(make("span",kind==="chapter"?"Capítulo movido":"Seção movida"),button("Desfazer",()=>{
+    toast.hidden=true;if(change!==version)return;
+    const index=new Map(book.sections.map(s=>[s.id,s]));
+    book.chapters=before.chapters.map(id=>book.chapters.find(c=>c.id===id));
+    book.sections=before.sections.map(([id,chapter])=>Object.assign(index.get(id),{chapter}));
+    collapsed.delete(current().chapter);changed();renderList();updateNumber();
+  }));
+  clearTimeout(moveTimer);moveTimer=setTimeout(()=>toast.hidden=true,6000);
+}
+let moveTimer;
+const cancelDrag=enableDrag($("#sections"),reorderUI);
+$("#fold-all").onclick=()=>{
+  const fold=book.chapters.some(c=>!collapsed.has(c.id));collapsed.clear();
+  if(fold)for(const c of book.chapters)collapsed.add(c.id);
+  renderList();
+};
+function updateNumber(){
+  const s=current();$("#section-no").textContent=chapterFor(s).title+"  /  Seção "+String(book.sections.filter(t=>t.chapter===s.chapter).indexOf(s)+1).padStart(2,"0");
+}
 function editChapter(c){
-  const input=make("input"),label=make("label","Nome do capítulo");
-  input.maxLength=120;input.value=c?.title||"";input.placeholder="Ex. Combate";label.append(input);
-  const ok=button(c?"Salvar nome":"Criar capítulo",()=>{
-    const name=input.value.trim();if(!name)return input.focus();
-    if(c)c.title=name;
-    else{
-      if(book.chapters.length>=200)return say("Limite de 200 capítulos.");
-      const id=stamp();book.chapters.push({id,title:name});
-      $("#search").value="";modal.close();
-      if(book.sections.length<200)return addSection(id);
-    }
-    modal.close();changed();render();
-  },"primary");
-  input.onkeydown=e=>{if(e.key==="Enter")ok.click()};
-  const items=[label,ok];
-  if(c){
-    const idx=book.chapters.indexOf(c),rows=book.sections.filter(s=>s.chapter===c.id);
-    const move=delta=>{book.chapters.splice(idx,1);book.chapters.splice(idx+delta,0,c);sortSections(book);modal.close();changed();render()};
-    const up=button("Subir capítulo",()=>move(-1)),down=button("Descer capítulo",()=>move(1));
-    up.disabled=!idx;down.disabled=idx===book.chapters.length-1;
-    const del=button("Excluir capítulo",()=>{
-      const dest=book.chapters[idx-1]||book.chapters[idx+1];
-      dialog("Excluir capítulo?",make("p",rows.length?"As seções serão movidas para “"+dest.title+"”.":"O capítulo está vazio."),button("Cancelar",()=>modal.close()),button("Excluir capítulo",()=>{
-        for(const s of rows)s.chapter=dest.id;
-        book.chapters.splice(idx,1);collapsed.delete(dest.id);sortSections(book);modal.close();changed();render();
-      },"danger"));
-    },"danger");
-    del.disabled=book.chapters.length===1;
-    items.push(button("Adicionar seção",()=>addSection(c.id)),up,down,del);
-  }else items.push(make("p","O novo capítulo começa com uma seção em branco."));
-  dialog(c?"Organizar capítulo":"Novo capítulo",...items);input.focus();input.select();
+  if(!c)return editName("Novo capítulo","","Criar capítulo",name=>{
+    if(book.chapters.length>=200)return say("Limite de 200 capítulos.");
+    const id=stamp();book.chapters.push({id,title:name});$("#search").value="";
+    if(book.sections.length<200)return addSection(id);
+    changed();render();
+  });
+  const idx=book.chapters.indexOf(c),rows=book.sections.filter(s=>s.chapter===c.id);
+  const move=delta=>{modal.close();$("#search").value="";reorderUI("chapter",c.id,book.chapters[idx+delta].id,delta>0)};
+  const del=button("Excluir capítulo",()=>{
+    const dest=book.chapters[idx-1]||book.chapters[idx+1];
+    dialog("Excluir capítulo?",make("p",rows.length?"As seções de “"+c.title+"” serão movidas para “"+dest.title+"”.":"O capítulo “"+c.title+"” está vazio."),cluster("dialog-buttons",button("Cancelar",()=>modal.close()),button("Excluir capítulo",()=>{
+      for(const s of rows)s.chapter=dest.id;
+      book.chapters.splice(idx,1);collapsed.delete(dest.id);sortSections(book);modal.close();changed();render();
+    },"danger")));
+  },"danger");
+  del.disabled=book.chapters.length===1;
+  if(del.disabled)del.title="O livro precisa ter pelo menos um capítulo.";
+  dialog("Organizar capítulo",make("p",c.title),
+    cluster("commands",command("Renomear capítulo","edit",()=>editName("Nome do capítulo",c.title,"Salvar nome",name=>{c.title=name;changed();render()})),
+      command("Adicionar seção","plus",()=>addSection(c.id),book.sections.length>=200)),
+    cluster("pair",command("Subir","up",()=>move(-1),idx===0),command("Descer","down",()=>move(1),idx===book.chapters.length-1)),danger(del));
 }
-function moveSection(s){
-  const label=make("label","Capítulo da seção"),select=make("select");
-  for(const c of book.chapters)select.add(new Option(c.title,c.id,false,c.id===s.chapter));
-  label.append(select);
-  const move=button("Mover para o capítulo",()=>{
-    s.chapter=select.value;book.sections.splice(book.sections.indexOf(s),1);book.sections.push(s);
-    sortSections(book);collapsed.delete(s.chapter);modal.close();changed();render();
-  },"primary");
-  move.disabled=true;select.onchange=()=>move.disabled=select.value===s.chapter;
-  return [label,move];
+function organizeSection(s){
+  const i=book.sections.indexOf(s);
+  const move=d=>{modal.close();$("#search").value="";reorderUI("section",s.id,book.sections[i+d].id,d>0)};
+  const transfer=()=>{
+    const label=make("label","Capítulo de destino"),dest=make("select");
+    for(const c of book.chapters)if(c.id!==s.chapter)dest.add(new Option(c.title,c.id));
+    label.append(dest);
+    dialog("Mover seção",label,cluster("dialog-buttons",button("Cancelar",()=>organizeSection(s)),button("Mover seção",()=>{
+      modal.close();$("#search").value="";reorderUI("section",s.id,null,true,dest.value);
+    },"primary")));
+  };
+  const del=button("Excluir seção",()=>dialog("Excluir seção?",make("p","“"+(s.title||"Sem título")+"” e o texto desta seção serão removidos do rascunho."),cluster("dialog-buttons",button("Cancelar",()=>modal.close()),button("Excluir seção",()=>{
+    book.sections.splice(i,1);modal.close();select(s.id===active?book.sections[Math.max(i-1,0)].id:active);changed();
+  },"danger"))),"danger");
+  del.disabled=book.sections.length===1;
+  dialog("Organizar seção",make("p",s.title||"Sem título"),
+    cluster("commands",command("Renomear seção","edit",()=>editName("Nome da seção",s.title,"Salvar nome",name=>{s.title=name;changed();render()})),
+      command("Mover para outro capítulo","move",transfer,book.chapters.length===1),
+      command("Duplicar seção","copy",()=>{
+        const copy={...s,id:stamp(),title:(s.title+" (cópia)").slice(0,120)};
+        book.sections.splice(i+1,0,copy);modal.close();$("#search").value="";select(copy.id);changed();
+      },book.sections.length>=200)),
+    cluster("pair",command("Subir","up",()=>move(-1),book.sections[i-1]?.chapter!==s.chapter),command("Descer","down",()=>move(1),book.sections[i+1]?.chapter!==s.chapter)),danger(del));
 }
+
+
 function count(){
   const t=body.innerText.trim();
   const n=t?t.split(/\s+/).length:0;
@@ -222,7 +309,7 @@ function render(){
   document.title=$("#book-name").textContent+" · Utopia";
   $("#edition").textContent=published?"Utopia RPG  /  Edição publicada":reading?"Utopia RPG  /  Leitura":"Utopia RPG  /  Rascunho";
   $("#share").textContent="Compartilhar";
-  $("#section-no").textContent=chapterFor(s).title+"  /  Seção "+String(book.sections.filter(t=>t.chapter===s.chapter).indexOf(s)+1).padStart(2,"0");
+  updateNumber();
   title.value=s.title;$("#read-title").textContent=s.title||"Sem título";
   body.contentEditable=String(!reading);
   body.setAttribute("aria-readonly",String(reading));
@@ -283,22 +370,7 @@ $("#next").onclick=()=>select(book.sections[book.sections.indexOf(current())+1]?
 $("#mode").onclick=()=>{reading=!reading;render()};
 $("#add").onclick=()=>addSection(current().chapter);
 $("#chapter").onclick=()=>editChapter();
-$("#organize").onclick=()=>{
-  const s=current(),i=book.sections.indexOf(s);
-  const move=delta=>{book.sections.splice(i,1);book.sections.splice(i+delta,0,s);changed();modal.close();render()};
-  const up=button("Mover para cima",()=>move(-1)),down=button("Mover para baixo",()=>move(1));
-  up.disabled=book.sections[i-1]?.chapter!==s.chapter;down.disabled=book.sections[i+1]?.chapter!==s.chapter;
-  const dupe=button("Duplicar seção",()=>{
-    const copy={...s,id:stamp(),title:(s.title+" (cópia)").slice(0,120)};
-    book.sections.splice(i+1,0,copy);modal.close();$("#search").value="";select(copy.id);changed();
-  });
-  dupe.disabled=book.sections.length>=200;
-  const del=button("Excluir seção",()=>dialog("Excluir seção?",make("p","O texto de “"+(s.title||"Sem título")+"” será removido do rascunho."),button("Cancelar",()=>modal.close()),button("Excluir",()=>{
-    book.sections.splice(i,1);modal.close();select(book.sections[Math.max(i-1,0)].id);changed();
-  },"danger")),"danger");
-  del.disabled=book.sections.length<2;
-  dialog("Organizar seção",...moveSection(s),up,down,dupe,del);
-};
+$("#organize").onclick=()=>organizeSection(current());
 function printBook(){
   modal.close();
   const out=$("#print");out.replaceChildren(make("h1",book.title));
@@ -309,13 +381,13 @@ function printBook(){
   window.print();
 }
 $("#options").onclick=()=>{
-  const items=[button("Imprimir ou salvar em PDF",printBook),button("Exportar livro em JSON",backup)];
+  const files=cluster("commands",command("Imprimir ou salvar em PDF","print",printBook),command("Exportar livro em JSON","download",backup));
+  const items=[files];
   if(!published){
-    const name=make("input"),label=make("label","Título do livro");name.value=book.title;name.maxLength=120;label.append(name);
-    items.unshift(label,button("Salvar título",()=>{book.title=name.value.trim()||"Livro de regras";modal.close();render();changed()},"primary"));
-    items.push(button("Importar livro em JSON",()=>$("#upload").click()));
-    if(author)items.push(button("Sincronizar agora",async()=>{modal.close();if(await sync())say("Livro sincronizado.")}));
-    if(!author)items.push(make("p","Você está offline. Exporte o livro para preservar uma cópia local."));
+    items.unshift(cluster("commands",command("Renomear livro","edit",()=>editName("Título do livro",book.title,"Salvar título",name=>{book.title=name;render();changed()}))));
+    files.append(command("Importar livro em JSON","upload",()=>$("#upload").click()));
+    if(author)items.push(cluster("commands",command("Sincronizar rascunho","sync",async()=>{modal.close();if(await sync())say("Rascunho sincronizado.")})));
+    else items.push(make("p","Você está offline. Exporte o livro para preservar uma cópia local."));
   }
   dialog("Opções do livro",...items);
 };
@@ -342,7 +414,7 @@ function sharing(){
     parts.push(input,copy);
   }
   if(!share)parts.push(button("Salvar e gerar link",()=>{modal.close();saveForPlayers()},"primary"));
-  if(share)parts.push(button("Desativar link",()=>dialog("Retirar do ar?",make("p","O link vai parar de funcionar. Seu rascunho será preservado."),button("Retirar edição do ar",async()=>{modal.close();if(await sync("unpublish"))render()},"danger")),"danger"));
+  if(share)parts.push(danger(button("Desativar link",()=>dialog("Retirar do ar?",make("p","O link vai parar de funcionar. Seu rascunho será preservado."),button("Retirar edição do ar",async()=>{modal.close();if(await sync("unpublish"))render()},"danger")),"danger")));
   dialog("Publicação",...parts);
 }
 const playerURL=()=>{
