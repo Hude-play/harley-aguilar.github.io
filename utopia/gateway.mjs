@@ -1,4 +1,4 @@
-const server="https://utopia-neural.rogerlocomotivas.chatgpt.site";
+const server="https://utopia-api.hude-play.workers.dev";
 const storageKey="utopia:device:v1";
 function device(){
   let key=localStorage.getItem(storageKey);
