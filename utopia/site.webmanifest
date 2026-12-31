@@ -1,0 +1,35 @@
+{
+  "name": "Utopia RPG",
+  "short_name": "Utopia",
+  "lang": "pt-BR",
+  "id": "/harley-aguilar.github.io/utopia/",
+  "start_url": "/harley-aguilar.github.io/utopia/",
+  "scope": "/harley-aguilar.github.io/utopia/",
+  "display": "standalone",
+  "background_color": "#100d18",
+  "theme_color": "#100d18",
+  "icons": [
+    {
+      "src": "/harley-aguilar.github.io/utopia/assets/utopia-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/harley-aguilar.github.io/utopia/assets/utopia-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Livro de regras",
+      "url": "/harley-aguilar.github.io/utopia/livro.html"
+    },
+    {
+      "name": "Mesa 2D",
+      "url": "/harley-aguilar.github.io/utopia/mesa.html"
+    }
+  ]
+}

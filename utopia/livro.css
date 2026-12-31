@@ -1,0 +1,90 @@
+*{box-sizing:border-box}
+[hidden],#print{display:none!important}
+body{margin:0;font:1rem/1.5 var(--utopia-font);color:var(--utopia-text);background:var(--utopia-bg)}
+button,input,select{font:inherit;color:inherit;min-width:0}
+input,select,button,.book-account a{background:#211d2b;border:1px solid #41364f;border-radius:7px;padding:.5rem .86rem}
+button,.book-account a{font-size:.94rem;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:40px;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover:not(:disabled),.book-account a:hover{background:#39294d;border-color:#8463b3}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:#c4a2ff;color:#180c2d;border-color:transparent}
+button.primary:hover:not(:disabled){background:#d9c3ff;color:#120523}
+button.danger{color:#ffa2ae}
+:focus-visible{outline:2px solid #c299ff;outline-offset:2px}
+svg{width:1.2rem;height:1.2rem;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+h1,h2,h3,p{margin:0}
+h2{font:700 1.35rem/1.2 var(--utopia-display)}
+a{color:#d5bbff;text-decoration:none}
+main{width:min(100%,1360px);margin:1.5rem auto 4rem;padding:0 clamp(.9rem,3.6vw,3.6rem)}
+.row,.cover,.book-account,.cover-actions,.search,.bottom>div{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.book-account{font-size:.875rem;color:#cec5db;justify-content:flex-end}
+#save-state{overflow-wrap:anywhere}
+.cover{position:relative;isolation:isolate;overflow:hidden;border:1px solid #534067;border-radius:14px;padding:1.65rem clamp(1.2rem,3vw,2.65rem);min-height:144px;background:linear-gradient(100deg,#1c122b 9%,#281345aa 55%,#1c112f99),url(/harley-aguilar.github.io/utopia/assets/circuits.svg) center/360px}
+.cover::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 64% 105%,#9546e167,transparent 65%),linear-gradient(107deg,transparent 39%,#9160e017 39.1% 44%,transparent 44.1% 46%,#9972d11a 46.1% 53%,transparent 53.1%)}
+.cover::after{content:"";position:absolute;inset:-40% 19% -31% auto;width:26%;background:url(/harley-aguilar.github.io/utopia/assets/simbolo.svg) center/contain no-repeat;opacity:.16;z-index:-1}
+.cover-actions{flex:none}.cover-actions button:not(.primary){background-color:#1a1229dd;border-color:#8062a4}
+.eyebrow{font:700 .82rem/1.4 var(--utopia-display);letter-spacing:.155em;text-transform:uppercase;color:#cba8ff}
+h1,#read-title,#section-title{font:700 clamp(2rem,3.35vw,3rem)/1.15 var(--utopia-display);letter-spacing:-.035em;overflow-wrap:anywhere}
+h1{margin-top:.35rem}
+#note{background:#2b213d;border-left:3px solid #b68bf5;color:#ebdfff;padding:.7rem 1rem;margin-top:1rem;border-radius:3px 7px 7px 3px}
+#note button{margin-left:.6rem}
+#desk{margin-top:1.35rem;display:grid;grid-template-columns:clamp(248px,25%,326px) minmax(0,1fr);gap:clamp(1rem,1.65vw,1.4rem);align-items:start}
+aside,.page,dialog{border-radius:13px;border:1px solid #393147;background:#191620}
+aside{position:sticky;top:1rem;padding:1.25rem 1.1rem .85rem;min-width:0}
+aside h2{font-size:1.18rem}
+.small{min-height:34px;padding:.3rem .65rem;font-size:.875rem;color:#d8bfff;border-color:#4b385e;background:#2a203a}
+.search{width:100%;padding:0 .8rem;border:1px solid #443853;border-radius:7px;color:#bcaed1;background:#100e17;margin:1.1rem 0}
+.search:focus-within{border-color:#b98aff}
+.search input{padding:.65rem 0;outline:none;border:0;background:none;width:100%;color:white}
+::placeholder{color:#aa9bb8}
+#sections{display:grid;gap:4px;max-height:calc(100dvh - 16rem);overflow:auto;scrollbar-width:thin}
+#sections button{display:grid;grid-template-columns:1.65rem minmax(0,1fr);text-align:left;color:#d8cee6;justify-content:stretch;min-height:46px;width:100%;background:transparent;border:1px solid transparent;padding:.58rem .65rem;line-height:1.35;overflow-wrap:anywhere}
+#sections button:hover{background:#262030}
+#sections button[aria-current]{background:linear-gradient(110deg,#42295f,#2d2140);color:#f1e7ff;border-color:#5b3f81;box-shadow:inset 3px 0 #be8aff}
+#sections b{font:500 .85rem var(--utopia-mono);color:#b89ece}
+#sections small{grid-column:2;color:#beafce;font-weight:400}
+#total,.bottom{padding-top:1rem;margin-top:1.25rem;border-top:1px solid #3a3046;font-size:.86rem;color:#bcafcc}
+.page{padding:clamp(1.2rem,3vw,2.75rem);background:linear-gradient(130deg,#211b2b 0,#191620 36%)}
+#section-title,#read-title{display:block;font-size:clamp(1.65rem,2.8vw,2.55rem);margin:.85rem 0 1.5rem;padding:.15rem 0;background:none;width:100%;border:0;border-radius:0}
+#section-title:focus{outline:none;box-shadow:0 1px #ae82ed}
+#format{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem;border:1px solid #493c59;background:#231e2e;border-radius:9px;padding:.35rem;position:sticky;top:.35rem;z-index:3;box-shadow:0 5px 16px #08051128}
+#format button{font-size:1.05rem;min-height:34px;min-width:35px;border-color:transparent;background:none;padding:.25rem;color:#e1d9ed}
+#format button:hover,#format button[aria-pressed=true]{background:#483263;color:#eddcff}
+#format>span{height:1.25rem;border-right:1px solid #51435f;margin:0 .2rem}
+#format select{font-size:.88rem;padding:.35rem 1.75rem .35rem .65rem;background-color:#18131f}
+.prose{outline:none;min-height:clamp(280px,40vh,650px);padding:1.7rem 0;font:400 1.11rem/1.75 var(--utopia-font);color:#ebe6f3;overflow-wrap:anywhere;caret-color:#d3acff;scroll-margin-top:8rem}
+.prose[data-empty="true"]::before{content:"Escreva as regras desta seção…";color:#ac9fbd;pointer-events:none;float:left;height:0}
+.prose p,.prose div,.prose ul,.prose ol,.prose blockquote{margin:0 0 .9em}
+.prose h2,.prose h3{margin:1.4em 0 .5em;font:700 1.65rem/1.3 var(--utopia-display);color:#eee5ff}
+.prose h3{font-size:1.33rem;color:#d5b8ff}
+.prose blockquote{padding:1rem 1.25rem;border-left:3px solid #bc92ff;background:#30223f;border-radius:0 8px 8px 0}
+.prose li::marker{color:#cba8ff}.prose strong,.prose b{color:white}.prose>*:first-child{margin-top:0}
+mark{background:#604780;color:#fff3ab;padding:0 .1rem}
+.reading .page{padding-inline:clamp(1.5rem,5vw,5rem)}.reading .prose{max-width:70ch}
+dialog{color:#faf5ff;width:min(420px,94%);padding:1.35rem;box-shadow:0 24px 100px #08050e;border-color:#554467}
+dialog::backdrop{background:#06040edb;backdrop-filter:blur(4px)}
+#close{font-size:1.3rem;padding:0;width:2.1rem;min-height:2.1rem}
+#modal-body{display:grid;gap:.75rem;margin-top:1rem}
+#modal-body>p{color:#cbbfd9}#modal-body label{display:grid;gap:.35rem}
+@media(max-width:920px){.cover{align-items:flex-start;flex-direction:column;gap:1.25rem}.cover::after{width:40%;right:1%}#desk{grid-template-columns:225px minmax(0,1fr)}aside{padding:1rem .8rem}}
+@media(max-width:740px){main{margin-top:.85rem}#desk{grid-template-columns:1fr;margin-top:.8rem}aside{position:static}#sections{display:flex;overflow:auto;padding-bottom:.3rem}#sections button{min-width:135px;width:auto;max-width:240px;flex:none;grid-template-columns:1.3rem auto;min-height:42px}#total{display:none}.search{margin:.65rem 0}.page{padding:1rem}#format{gap:.12rem}#format>span{display:none}.cover{padding:1rem;gap:.8rem}.book-account{justify-content:space-between}.cover-actions{flex-wrap:wrap}#section-title{font-size:1.55rem}.prose{font-size:1.05rem}}
+@media print{body{background:white;color:black}main{padding:0;margin:0}body>header,#note,#desk,.cover,dialog{display:none!important}#print{display:block!important}#print section{break-before:page}#print section:first-of-type{break-before:auto}.prose,.prose *{color:black!important;background:white!important}.prose{min-height:0}h2,h3{break-after:avoid}}
+
+aside .actions{margin-top:.8rem;gap:.4rem}
+aside .actions button{flex:1;white-space:nowrap;padding-inline:.3rem}
+#sections{display:block;max-height:calc(100dvh - 19rem);min-height:9rem}
+#sections section+section{border-top:1px solid #453951;margin-top:.65rem;padding-top:.5rem}
+#sections .chapter{display:flex;align-items:center;gap:.25rem}
+#sections .chapter button{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem;min-width:0;padding:.5rem .6rem;font-size:1.03rem;color:#f3ebff}
+#sections .chapter button:first-child{flex:1;position:relative;padding-right:1.6rem}
+#sections .chapter button:first-child:after{content:"";position:absolute;right:.5rem;top:44%;width:6px;height:6px;border:solid #bca0e5;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+#sections .chapter button[aria-expanded=true]:after{transform:rotate(45deg)}
+#sections .chapter button+button{width:2.2rem;align-items:center;justify-content:center;padding:.25rem;min-height:36px;color:#cba8ff}
+#sections .chapter small{font:600 .875rem var(--utopia-mono);letter-spacing:.08em;color:#b99bdc}
+#sections .entry{width:100%;max-width:none;grid-template-columns:1.4rem minmax(0,1fr);min-width:0;min-height:40px;padding:.45rem .7rem;margin:.1rem 0;font-size:.94rem}
+#sections .empty{display:block;color:#cba8ff}
+#sections .entry b{font-size:.875rem}
+#sections button span,.running span{overflow-wrap:anywhere;min-width:0}
+#organize{flex-shrink:0}
+.book-title{min-width:0}
+.cover-actions{flex-wrap:wrap}
+@media(max-width:740px){#sections{max-height:210px;min-height:0}#sections .chapter button{max-width:none}#desk{grid-template-columns:minmax(0,1fr)}.cover-actions{gap:.4rem}.cover-actions button{padding:.4rem .65rem;font-size:.875rem}.running{align-items:flex-start;flex-wrap:wrap}.cover-actions #save{order:-1}.reading aside{padding-block:.6rem}.reading #sections{max-height:165px}.book-account{flex-wrap:wrap}}
