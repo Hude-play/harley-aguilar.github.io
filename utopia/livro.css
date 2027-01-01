@@ -93,3 +93,11 @@ aside .actions button{flex:1;white-space:nowrap;padding-inline:.3rem}
 #format [data-f="hiliteColor"] mark {background:none; color:inherit; font-weight:700; border-bottom:3px solid var(--utopia-lilac);line-height:1.05;}
 #format [data-f="hiliteColor"][aria-pressed=true] {background:#604780;color:#fff3ab;box-shadow:inset 0 0 0 1px #c5a3ff;}
 #format [data-f="hiliteColor"][aria-pressed=true] mark {border-color:currentColor;}
+
+#format .leading{display:inline-flex;align-items:center;gap:.42rem;padding-left:.42rem;color:#d5c3ed;font-size:.85rem;letter-spacing:0;text-transform:none}
+#format #leading{width:5.2rem;min-height:34px;margin:0;color:#e4cfff;font-variant-numeric:tabular-nums}
+.prose{line-height:var(--leading,1.75)}
+.prose :is(p,div,ul,ol,blockquote){margin-bottom:var(--paragraph-gap,.9em)}
+@media screen and (prefers-reduced-motion:no-preference){
+  #body::highlight(utopia-prompt){color:transparent;text-shadow:none}
+}

@@ -38,6 +38,62 @@ function safeHTML(s) {
   for(const c of src.content.childNodes)add(clean,c,0);
   return clean.innerHTML;
 }
+// Preserve per-section settings through the existing HTML-only storage contract.
+// Only a validated numeric prefix is retained, outside the editable DOM.
+const leading=$("#leading");
+const lineOptions=new Set(Array.from(leading.options,o=>o.value));
+const prefix=/^<!--utopia-lines:([0-9.]+)-->/;
+function spacingOf(html){
+  const value=prefix.exec(html)?.[1];
+  return lineOptions.has(value)?value:"1.75";
+}
+function packText(html,value){
+  return lineOptions.has(value)&&value!=="1.75"?"<!--utopia-lines:"+value+"-->"+html:html;
+}
+function sectionContent(s,el){
+  const value=spacingOf(s.html);
+  el.style.setProperty("--leading",value);
+  el.style.setProperty("--paragraph-gap",Math.max(0,(Number(value)-1)*1.2).toFixed(2)+"em");
+  return s.html.replace(prefix,"");
+}
+leading.onchange=()=>{
+  if(reading||!current())return;
+  const s=current();
+  s.html=packText(s.html.replace(prefix,""),leading.value);
+  sectionContent(s,body);
+  changed();
+};
+
+// Paint the prompt without inserting nodes into the text or undo history.
+if(globalThis.Highlight&&globalThis.CSS?.highlights){
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  const prompts=new Highlight();
+  let timer=0,frame=0;
+  function paint(){
+    frame=0;
+    CSS.highlights.delete("utopia-prompt");
+    prompts.clear();
+    if(!document.hidden&&!reduce.matches){
+      const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT);
+      for(let text=walker.nextNode();text;text=walker.nextNode()){
+        for(let i=text.data.indexOf(">");i>=0;i=text.data.indexOf(">",i+1)){
+          const r=new Range();
+          r.setStart(text,i);r.setEnd(text,i+1);prompts.add(r);
+        }
+      }
+    }
+    if(!prompts.size){clearInterval(timer);timer=0;return}
+    if(!timer)timer=setInterval(()=>{
+      if(!CSS.highlights.delete("utopia-prompt"))CSS.highlights.set("utopia-prompt",prompts);
+    },530);
+  }
+  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
+  new MutationObserver(queue).observe(body,{childList:true,subtree:true,characterData:true});
+  reduce.addEventListener("change",queue);
+  document.addEventListener("visibilitychange",queue);
+  queue();
+}
+
 function plain(s){const tmp=make("div");tmp.innerHTML=s;return tmp.textContent.trim()}
 function parseBook(data) {
   if(typeof data?.title!=="string" || !Array.isArray(data.sections) || !data.sections.length || data.sections.length>200)throw Error("O arquivo deve ter entre 1 e 200 seções.");
@@ -49,7 +105,7 @@ function parseBook(data) {
     const id=typeof s.id==="string" && /^[a-f0-9-]{36}$/i.test(s.id) && !ids.has(s.id)?s.id:stamp();
     ids.add(id);
     const chapter=s.chapter??chapters[0].id;if(!chapters.some(c=>c.id===chapter))throw Error("Capítulo inválido.");
-    return {id,chapter,title:s.title.slice(0,120),html:safeHTML(s.html)};
+    return {id,chapter,title:s.title.slice(0,120),html:packText(safeHTML(s.html),spacingOf(s.html))};
   })});
 }
 async function api(path,body) {
@@ -313,7 +369,9 @@ function render(){
   title.value=s.title;$("#read-title").textContent=s.title||"Sem título";
   body.contentEditable=String(!reading);
   body.setAttribute("aria-readonly",String(reading));
-  body.innerHTML=reading?s.html:forEditing(s.html);
+  const text=sectionContent(s,body);
+  body.innerHTML=reading?text:forEditing(text);
+  leading.value=spacingOf(s.html);
   if(reading&&!body.textContent.trim())body.textContent="Esta seção ainda está vazia.";
   $("#prev").disabled=!idx;$("#next").disabled=idx===book.sections.length-1;
   renderList();count();toolbar();
@@ -328,7 +386,7 @@ function select(id,scroll=true){
 }
 function update(){
   if(reading)return;
-  current().html=safeHTML(body.innerHTML);
+  current().html=packText(safeHTML(body.innerHTML),leading.value);
   count();changed();
 }
 body.addEventListener("input",update);
@@ -438,7 +496,7 @@ function printBook(){
   modal.close();
   const out=$("#print");out.replaceChildren(make("h1",book.title));
   for(const s of book.sections){
-    const page=make("section"),content=make("div");content.className="prose";content.innerHTML=s.html;
+    const page=make("section"),content=make("div");content.className="prose";content.innerHTML=sectionContent(s,content);
     if(book.sections.find(t=>t.chapter===s.chapter)===s)page.append(make("h1",chapterFor(s).title));page.append(make("h2",s.title),content);out.append(page);
   }
   window.print();
