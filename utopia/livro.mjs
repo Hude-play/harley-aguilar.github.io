@@ -30,9 +30,9 @@ function safeHTML(s) {
     if(child.nodeType===3){parent.append(child.data);return}
     if(child.nodeType!==1||["STYLE","SCRIPT","TEMPLATE","SVG","MATH","OBJECT","IFRAME"].includes(child.tagName))return;
     if(depth>40){parent.append(child.textContent);return}
-    const tag=child.tagName==="SPAN" && child.style.backgroundColor && !["transparent","rgba(0, 0, 0, 0)"].includes(child.style.backgroundColor) ? "MARK" : child.tagName;
+    const tag=child.tagName==="SPAN" && hasInk(child) ? "MARK" : child.tagName;
     let node=parent;
-    if(tags.has(tag)) {node=make(tag);parent.append(node)}
+    if(tags.has(tag) && !(tag==="MARK" && parent.closest("mark"))) {node=make(tag);parent.append(node)}
     for (const c of child.childNodes)add(node,c,depth+1);
   }
   for(const c of src.content.childNodes)add(clean,c,0);
@@ -313,7 +313,7 @@ function render(){
   title.value=s.title;$("#read-title").textContent=s.title||"Sem título";
   body.contentEditable=String(!reading);
   body.setAttribute("aria-readonly",String(reading));
-  body.innerHTML=s.html;
+  body.innerHTML=reading?s.html:forEditing(s.html);
   if(reading&&!body.textContent.trim())body.textContent="Esta seção ainda está vazia.";
   $("#prev").disabled=!idx;$("#next").disabled=idx===book.sections.length-1;
   renderList();count();toolbar();
@@ -336,18 +336,81 @@ body.addEventListener("paste",event=>{
   if(reading)return;
   event.preventDefault();
   const html=event.clipboardData.getData("text/html");
-  if(html)document.execCommand("insertHTML",false,safeHTML(html));
+  if(html)document.execCommand("insertHTML",false,forEditing(safeHTML(html)));
   else document.execCommand("insertText",false,event.clipboardData.getData("text/plain"));
   update();
 });
 body.addEventListener("drop",e=>e.preventDefault());
 title.oninput=()=>{current().title=title.value;renderList();changed()};
 title.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();body.focus()}};
+// Stored books use semantic marks. In edit mode use one native background
+// span per marked run so the browser can split ranges and keep undo history.
+const ink="#604780";
+function forEditing(html){
+  const template=make("template");template.innerHTML=html;
+  for(const mark of template.content.querySelectorAll("mark")){
+    const span=make("span");
+    span.style.backgroundColor=ink;
+    span.append(...mark.childNodes);
+    mark.replaceWith(span);
+  }
+  return template.innerHTML;
+}
+function highlightedAt(node){
+  let el=node?.nodeType===1?node:node?.parentElement;
+  while(el&&el!==body){
+    if(el.localName==="mark"||hasInk(el))return el;
+    el=el.parentElement;
+  }
+  return null;
+}
+function hasInk(el){
+  const color=el.style?.backgroundColor;
+  return color&&color!=="transparent"&&color!=="rgba(0, 0, 0, 0)";
+}
+// At an empty caret the browser changes the typing style before it creates
+// any markup. Track this position until input or selection changes.
+let armedCaret;
+function sameCaret(range){
+  return range.collapsed&&range.startContainer===armedCaret?.node&&range.startOffset===armedCaret.offset;
+}
+body.addEventListener("input",()=>{armedCaret=null});
+function isHighlighted(range){
+  if(range.collapsed)return sameCaret(range)||!!highlightedAt(range.startContainer);
+  // Ignore incidental spaces at word and paragraph boundaries.
+  let marked=false;
+  const root=range.commonAncestorContainer;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=root.nodeType===3?root:walker.nextNode();n;n=walker.nextNode()){
+    if(!range.intersectsNode(n))continue;
+    const start=n===range.startContainer?range.startOffset:0;
+    const end=n===range.endContainer?range.endOffset:n.length;
+    if(!n.data.slice(start,end).trim())continue;
+    if(!highlightedAt(n))return false;
+    marked=true;
+  }
+  return marked;
+}
+function toggleHighlight(){
+  const selection=getSelection();
+  if(!selection.rangeCount||!body.contains(selection.anchorNode)||!body.contains(selection.focusNode))return;
+  const range=selection.getRangeAt(0);
+  const remove=isHighlighted(range);
+  const mark=range.collapsed&&highlightedAt(range.startContainer);
+  if(mark)selection.selectAllChildren(mark);
+  armedCaret=range.collapsed&&!remove?{node:range.startContainer,offset:range.startOffset}:null;
+  document.execCommand("hiliteColor",false,remove?"transparent":ink);
+}
+
 function toolbar(){
   const range=getSelection();
-  const inside=body.contains(range.anchorNode);
+  const inside=range.rangeCount>0&&body.contains(range.anchorNode)&&body.contains(range.focusNode);
+  if(armedCaret&&(!inside||!sameCaret(range.getRangeAt(0))))armedCaret=null;
   for(const btn of document.querySelectorAll("[data-f]")){
-    if(!["redo","undo","removeFormat"].includes(btn.dataset.f))btn.setAttribute("aria-pressed",String(inside && document.queryCommandState(btn.dataset.f)));
+    if(btn.dataset.f==="hiliteColor"){
+      const on=inside&&isHighlighted(range.getRangeAt(0));
+      btn.setAttribute("aria-pressed",String(on));btn.title=on?"Remover realce":"Realçar";
+    }else if(!["redo","undo","removeFormat"].includes(btn.dataset.f))btn.setAttribute("aria-pressed",String(inside && document.queryCommandState(btn.dataset.f)));
   }
   const elem=range.anchorNode?.nodeType===1?range.anchorNode:range.anchorNode?.parentElement;
   $("#block").value=inside?elem?.closest("h2,h3,blockquote")?.localName||"p":"p";
@@ -356,8 +419,8 @@ document.addEventListener("selectionchange",toolbar);
 function format(action,value) {
   if(reading)return;
   body.focus({preventScroll:true});
-  if(action==="hiliteColor")value=document.queryCommandValue("hiliteColor")==="rgb(96, 71, 128)"?"transparent":"#604780";
-  document.execCommand(action,false,value);
+  if(action==="hiliteColor")toggleHighlight();
+  else document.execCommand(action,false,value);
   update();toolbar();
 }
 $("#format").onmousedown=e=>{if(e.target.closest("button"))e.preventDefault()};

@@ -88,3 +88,8 @@ aside .actions button{flex:1;white-space:nowrap;padding-inline:.3rem}
 .book-title{min-width:0}
 .cover-actions{flex-wrap:wrap}
 @media(max-width:740px){#sections{max-height:210px;min-height:0}#sections .chapter button{max-width:none}#desk{grid-template-columns:minmax(0,1fr)}.cover-actions{gap:.4rem}.cover-actions button{padding:.4rem .65rem;font-size:.875rem}.running{align-items:flex-start;flex-wrap:wrap}.cover-actions #save{order:-1}.reading aside{padding-block:.6rem}.reading #sections{max-height:165px}.book-account{flex-wrap:wrap}}
+
+#body[contenteditable="true"] span[style*="background-color: rgb(96, 71, 128)"] { color:#fff3ab; }
+#format [data-f="hiliteColor"] mark {background:none; color:inherit; font-weight:700; border-bottom:3px solid var(--utopia-lilac);line-height:1.05;}
+#format [data-f="hiliteColor"][aria-pressed=true] {background:#604780;color:#fff3ab;box-shadow:inset 0 0 0 1px #c5a3ff;}
+#format [data-f="hiliteColor"][aria-pressed=true] mark {border-color:currentColor;}
